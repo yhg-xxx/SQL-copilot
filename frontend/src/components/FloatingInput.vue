@@ -236,7 +236,6 @@ onMounted(() => {
 
 .floating-input-wrapper:hover {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-  transform: translateY(-1px);
 }
 
 /* 输入框：占满宽度，减少内边距 */

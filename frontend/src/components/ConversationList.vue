@@ -161,10 +161,12 @@
     <!-- 底部设置区域 -->
     <div class="settings-section">
       <el-popover
-        placement="right"
-        :width="340"
+        placement="top"
+        :width="240"
         trigger="click"
+        :show-arrow="false"
         popper-class="custom-settings-popover"
+        popper-style="border-radius: 24px !important; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1) !important;"
       >
         <template #reference>
           <el-button class="settings-btn" type="primary" circle>
@@ -173,52 +175,22 @@
         </template>
 
         <div class="settings-content">
-          <!-- 用户信息区域 -->
-          <div class="user-section">
-            <div class="user-header">
-              <div class="user-avatar">
-                <el-icon class="user-icon"><User /></el-icon>
-              </div>
-              <div class="user-info">
-                <span class="username">{{ username }}</span>
-                <span class="user-subtitle">数据灵犀用户</span>
-              </div>
+          <div class="settings-menu">
+            <div class="menu-item" @click="showChangePasswordDialog">
+              <el-icon class="menu-icon"><Lock /></el-icon>
+              <span class="menu-text">修改密码</span>
             </div>
-            <div class="user-actions">
-              <el-button size="small" @click="showChangePasswordDialog" class="action-button">
-                <el-icon class="button-icon"><Lock /></el-icon>
-                <span>修改密码</span>
-              </el-button>
-              <el-button size="small" type="danger" @click="logout" class="action-button">
-                <el-icon class="button-icon"><SwitchButton /></el-icon>
-                <span>退出登录</span>
-              </el-button>
+            <div class="menu-item" @click="openTemplateDialog">
+              <el-icon class="menu-icon"><MagicStick /></el-icon>
+              <span class="menu-text">模板设置</span>
             </div>
-          </div>
-
-          <el-divider class="custom-divider" />
-
-          <!-- 数据源管理区域 -->
-          <div class="datasource-section">
-            <div class="section-header">
-              <el-icon class="section-icon"><DataAnalysis /></el-icon>
-              <span>数据源管理</span>
+            <div class="menu-item" @click="goToDatasource">
+              <el-icon class="menu-icon"><DataAnalysis /></el-icon>
+              <span class="menu-text">数据管理</span>
             </div>
-            <div class="datasource-actions">
-              <el-button size="small" @click="goToDatasource" class="action-button">
-                <el-icon class="button-icon"><Management /></el-icon>
-                <span>管理数据源</span>
-              </el-button>
-              <el-button size="small" @click="refreshDatasources" class="action-button">
-                <el-icon class="button-icon"><Refresh /></el-icon>
-                <span>刷新列表</span>
-              </el-button>
-            </div>
-            <div class="datasource-info" v-if="datasources.length > 0">
-              <div class="datasource-count">已配置 {{ datasources.length }} 个数据源</div>
-              <div class="current-datasource" v-if="selectedDatasource">
-                当前选择: {{ getCurrentDatasourceName() }}
-              </div>
+            <div class="menu-item danger" @click="logout">
+              <el-icon class="menu-icon"><SwitchButton /></el-icon>
+              <span class="menu-text">退出登录</span>
             </div>
           </div>
         </div>
@@ -230,19 +202,7 @@
 <script setup>
 import { ref, computed, defineProps, defineEmits } from 'vue'
 import { useRouter } from 'vue-router'
-import {
-  Delete,
-  ChatLineSquare,
-  Search,
-  Edit,
-  Setting,
-  User,
-  Lock,
-  SwitchButton,
-  DataAnalysis,
-  Management,
-  Refresh
-} from '@element-plus/icons-vue'
+import { Delete, ChatLineSquare, Search, Edit, Setting, Lock, SwitchButton, DataAnalysis,MagicStick } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import axios from 'axios'
 
@@ -554,10 +514,9 @@ const refreshDatasources = async () => {
   }
 }
 
-const getCurrentDatasourceName = () => {
-  if (!props.selectedDatasource) return ''
-  const datasource = datasources.value.find(ds => ds.datasource_id === props.selectedDatasource)
-  return datasource ? datasource.name : ''
+// 打开模板设置对话框
+const openTemplateDialog = () => {
+  window.dispatchEvent(new CustomEvent('open-template-dialog'))
 }
 
 // 加载数据源列表
@@ -834,222 +793,71 @@ defineExpose({
   transform: rotate(90deg);
 }
 
-/* 自定义设置弹出框 */
-.custom-settings-popover {
-  border-radius: 16px !important;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15) !important;
-  border: none !important;
-  overflow: hidden !important;
-  background: white !important;
-}
-
 .settings-content {
-  padding: 20px;
-  width: 340px;
+  padding: 16px;
+  width: 320px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-}
-
-/* 用户信息区域 */
-.user-section {
-  padding-bottom: 20px;
-  border-bottom: 1px solid #e8ecf4;
-}
-
-.user-header {
-  display: flex;
-  align-items: center;
   gap: 12px;
-  margin-bottom: 20px;
 }
 
-.user-avatar {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #4a89dc, #6b9fde);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(74, 137, 220, 0.3);
-  transition: all 0.3s ease;
+.custom-settings-popover .el-popper__arrow {
+  display: none !important;
 }
 
-.user-avatar:hover {
-  transform: scale(1.05);
-  box-shadow: 0 6px 16px rgba(74, 137, 220, 0.4);
+.settings-content {
+  padding: 0 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 
-.user-icon {
-  font-size: 24px;
-  color: white;
-  width: 24px;
-  height: 24px;
-  flex-shrink: 0;
-}
-
-.user-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.username {
-  font-weight: 600;
-  color: #1a2639;
-  font-size: 16px;
-  display: block;
-  margin-bottom: 4px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.user-subtitle {
-  font-size: 12px;
-  color: #9ca3af;
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* 操作按钮 */
-.user-actions,
-.datasource-actions {
+/* 设置菜单 */
+.settings-menu {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  width: 100%;
 }
 
-.action-button {
-  justify-content: flex-start !important;
-  align-items: center !important;
-  width: 100% !important;
-  padding: 12px 16px !important;
-  font-size: 14px !important;
-  border-radius: 10px !important;
-  transition: all 0.3s ease !important;
-  text-align: left !important;
-  box-sizing: border-box !important;
-  margin: 0 !important;
-  border: 1px solid #e8ecf4 !important;
-  background: white !important;
-  color: #374151 !important;
-  position: relative;
-  overflow: hidden;
-}
-
-.action-button::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(79, 70, 229, 0.1), transparent);
-  transition: left 0.5s ease;
-}
-
-.action-button:hover::before {
-  left: 100%;
-}
-
-.action-button:hover {
-  background-color: #f0f4ff !important;
-  border-color: #4f46e5 !important;
-  transform: translateY(-1px) !important;
-  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.15) !important;
-}
-
-.action-button .el-icon {
-  margin-right: 12px !important;
-  width: 18px !important;
-  height: 18px !important;
-  flex-shrink: 0 !important;
-  color: #4a89dc !important;
-}
-
-.action-button span {
-  flex: 1 !important;
-  text-align: left !important;
-  font-weight: 500 !important;
-}
-
-.action-button[type='danger'] .el-icon {
-  color: #ef4444 !important;
-}
-
-.action-button[type='danger']:hover {
-  background-color: #fef2f2 !important;
-  border-color: #ef4444 !important;
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.15) !important;
-}
-
-.action-button[type='danger']::before {
-  background: linear-gradient(90deg, transparent, rgba(239, 68, 68, 0.1), transparent);
-}
-
-/* 分隔线 */
-.custom-divider {
-  margin: 12px 0 !important;
-  background: #e8ecf4 !important;
-  height: 1px !important;
-}
-
-/* 数据源管理区域 */
-.section-header {
+.menu-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
-  font-weight: 600;
-  color: #1a2639;
+  padding: 10px 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: #333333;
+}
+
+.menu-item:hover {
+  background-color: #f5f7fa;
+}
+
+.menu-item.danger {
+  color: #ff4d4f;
+}
+
+.menu-item.danger:hover {
+  background-color: #fff2f0;
+}
+
+.menu-icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 10px;
+  flex-shrink: 0;
+  color: #8c8c8c;
+}
+
+.menu-item:hover .menu-icon {
+  color: #4f46e5;
+}
+
+.menu-item.danger .menu-icon {
+  color: #ff4d4f;
+}
+
+.menu-text {
   font-size: 14px;
-}
-
-.section-icon {
-  color: #4a89dc !important;
-  font-size: 18px !important;
-  width: 18px !important;
-  height: 18px !important;
-  flex-shrink: 0 !important;
-}
-
-/* 数据源信息 */
-.datasource-info {
-  padding: 16px;
-  background: linear-gradient(135deg, #f8f9fa, #e9ecef);
-  border-radius: 12px;
-  font-size: 13px;
-  color: #6c757d;
-  margin-top: 12px;
-  line-height: 1.5;
-  border: 1px solid #e8ecf4;
-  transition: all 0.3s ease;
-}
-
-.datasource-info:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-.datasource-count {
-  margin-bottom: 6px;
   font-weight: 500;
-}
-
-.current-datasource {
-  font-weight: 600;
-  color: #495057;
-  font-size: 12px;
-}
-
-.datasource-section {
-  width: 100%;
 }
 
 /* 侧边栏收起时隐藏对话列表内容 */

@@ -148,6 +148,9 @@ def retrieve_relevant_tables(
         )
 
         logger.info(f"检索完成，找到 {len(tables)} 个相关表")
+        # 打印检索到的表名
+        table_names = [table.get("table_name", "") for table in tables]
+        logger.info(f"检索到的表名: {table_names}")
         return tables
 
     except Exception as e:

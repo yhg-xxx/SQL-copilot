@@ -5,10 +5,60 @@ from app.utils.llm_util import get_llm
 logger = logging.getLogger(__name__)
 
 
+def build_dynamic_prompt(
+    history_text: str,
+    user_query: str,
+    sql_results_data: List[Dict],
+    templates: List[Dict]
+) -> str:
+    """
+    构建动态提示词
+    
+    Args:
+        history_text: 对话历史文本
+        user_query: 用户查询
+        sql_results_data: SQL结果数据
+        templates: 模板列表
+        
+    Returns:
+        组装后的提示词
+    """
+    base_prompt = f"""你是一个专业的数据分析助手。请分析以下 SQL 查询对话和查询结果，生成一份简洁的总结报告。
+
+对话历史：
+{history_text}
+
+当前查询：{user_query}
+
+SQL 执行结果数据：
+{sql_results_data if sql_results_data else "无"}
+
+请直接生成一份自然语言的总结报告，包含以下内容：
+
+# 数据分析总结报告
+"""
+
+    # 动态添加模板部分
+    for template in templates:
+        base_prompt += f"\n{template.get('section_title', '')}\n{template.get('prompt_content', '')}"
+
+    base_prompt += """
+
+**重要格式要求**：
+1. 必须使用 `# ` 作为主标题（数据分析总结报告）
+2. 必须使用 `## ` 作为章节标题
+3. 不要使用 `###`、`####` 等更高级别的标题
+4. 列表部分使用 `- **关键词**：内容` 的格式
+5. 用流畅的中文直接输出，不要使用 JSON 格式"""
+
+    return base_prompt
+
+
 async def stream_conversation_summary(
     chat_history: List[Dict[str, Any]],
     user_query: str = "生成对话总结",
-    sql_execution_result: Optional[Dict[str, Any]] = None
+    sql_execution_result: Optional[Dict[str, Any]] = None,
+    templates: Optional[List[Dict]] = None
 ) -> AsyncGenerator[Dict[str, Any], None]:
     """
     流式生成对话总结
@@ -17,6 +67,7 @@ async def stream_conversation_summary(
         chat_history: 对话历史
         user_query: 用户查询
         sql_execution_result: SQL执行结果
+        templates: 自定义模板列表
         
     Yields:
         流式输出的内容块
@@ -48,8 +99,12 @@ async def stream_conversation_summary(
             "row_count": sql_execution_result.get("row_count", 0)
         })
     
-    # 构建提示词 - 简化版，用于流式输出
-    prompt = f"""你是一个专业的数据分析助手。请分析以下 SQL 查询对话和查询结果，生成一份简洁的总结报告。
+    # 构建提示词
+    if templates:
+        prompt = build_dynamic_prompt(history_text, user_query, sql_results_data, templates)
+    else:
+        # 默认提示词（保持向后兼容）
+        prompt = f"""你是一个专业的数据分析助手。请分析以下 SQL 查询对话和查询结果，生成一份简洁的总结报告。
 
 对话历史：
 {history_text}

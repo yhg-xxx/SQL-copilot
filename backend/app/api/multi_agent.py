@@ -1,12 +1,13 @@
 from fastapi import APIRouter, HTTPException, status, Depends
 from fastapi.responses import StreamingResponse
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from app.multi_agent.multi_agent import MultiAgent
 from app.schemas.multi_agent import QueryRequest, QueryResponse
 from app.utils.dependencies import get_current_user
 from app.database.db import get_db
 from app.models.user_qa_record import UserQARecord
 from app.models.conversation import UserConversation
+from app.models.summary_prompt import UserSummaryPromptConfig
 from app.utils.title_generator import generate_conversation_title
 from app.multi_agent.agents.conversation_summarizer import stream_conversation_summary
 import uuid
@@ -116,12 +117,35 @@ async def multi_agent_query_stream(
             # 发送总结中步骤进度
             yield f"data: {json.dumps({'type': 'step', 'step': '总结中'}, ensure_ascii=False)}\n\n"
             
+            # 获取用户配置的模板
+            templates = None
+            try:
+                user_configs = db.query(UserSummaryPromptConfig).options(
+                    joinedload(UserSummaryPromptConfig.template)
+                ).filter(
+                    UserSummaryPromptConfig.user_id == user_id,
+                    UserSummaryPromptConfig.is_enabled == True
+                ).order_by(UserSummaryPromptConfig.sort_order).all()
+                
+                if user_configs:
+                    templates = []
+                    for config in user_configs:
+                        if config.template:
+                            templates.append({
+                                "section_title": config.template.section_title,
+                                "prompt_content": config.template.prompt_content
+                            })
+            except Exception as e:
+                logger.warning(f"获取用户模板配置失败: {e}")
+                templates = None
+            
             # 然后流式输出对话总结
             if chat_history or result.get("sql_execution_result"):
                 async for chunk in stream_conversation_summary(
                     chat_history=chat_history,
                     user_query=request.query,
-                    sql_execution_result=result.get("sql_execution_result")
+                    sql_execution_result=result.get("sql_execution_result"),
+                    templates=templates
                 ):
                     # chunk 格式: {"type": "content", "content": "..."} 或 {"type": "data", ...}
                     if chunk.get("type") == "content":
