@@ -161,6 +161,7 @@
     <!-- 底部设置区域 -->
     <div class="settings-section">
       <el-popover
+        ref="settingsPopoverRef"
         placement="top"
         :width="240"
         trigger="click"
@@ -180,7 +181,7 @@
               <el-icon class="menu-icon"><Lock /></el-icon>
               <span class="menu-text">修改密码</span>
             </div>
-            <div class="menu-item" @click="openTemplateDialog">
+            <div class="menu-item" @click="openTemplateDialog($event)">
               <el-icon class="menu-icon"><MagicStick /></el-icon>
               <span class="menu-text">模板设置</span>
             </div>
@@ -234,6 +235,7 @@ const emit = defineEmits([
 const editingConversationId = ref(null)
 const editingTitle = ref('')
 const renameInput = ref(null)
+const settingsPopoverRef = ref(null)
 
 // 对话相关状态
 const conversations = ref([])
@@ -515,8 +517,20 @@ const refreshDatasources = async () => {
 }
 
 // 打开模板设置对话框
-const openTemplateDialog = () => {
-  window.dispatchEvent(new CustomEvent('open-template-dialog'))
+const openTemplateDialog = (event) => {
+  if (settingsPopoverRef.value) {
+    settingsPopoverRef.value.hide()
+  }
+  
+  const target = event.currentTarget
+  const rect = target.getBoundingClientRect()
+  const position = {
+    x: rect.left + rect.width / 2,
+    y: rect.top + rect.height / 2,
+    width: rect.width,
+    height: rect.height
+  }
+  window.dispatchEvent(new CustomEvent('open-template-dialog', { detail: position }))
 }
 
 // 加载数据源列表
@@ -567,7 +581,7 @@ defineExpose({
 .conversation-list {
   width: 100%;
   height: 100%;
-  background: white;
+  background: #f3f5f6;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -608,7 +622,7 @@ defineExpose({
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: white;
+  background: #f3f5f6;
   transition: all 0.3s ease;
 }
 
@@ -669,7 +683,7 @@ defineExpose({
 .search-container {
   padding: 12px 20px;
   border-bottom: 1px solid #e8ecf4;
-  background: white;
+  background: #f3f5f6;
   transition: all 0.3s ease;
 }
 
@@ -708,7 +722,7 @@ defineExpose({
   overflow-x: hidden;
   padding: 12px 12px 80px 12px;
   transition: all 0.3s ease;
-  background: white;
+  background: #f3f5f6;
   width: 100%;
   box-sizing: border-box;
 }
@@ -723,17 +737,17 @@ defineExpose({
   border-radius: 20px;
   margin: 8px 0 16px 0;
   cursor: pointer;
-  transition: all 0.2s ease;
-  background: #f3f5f6;
-  border: 1px solid transparent;
+  transition: all 0.3s ease;
+  background: white;
+  border: 1px solid #e5e7eb;
   flex-shrink: 0;
   width: 100%;
   box-sizing: border-box;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
 .new-chat-button:hover {
-  background: #e8eaeb;
-  border-color: transparent;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
 
 .new-chat-icon {
@@ -757,14 +771,13 @@ defineExpose({
   border-top: 1px solid #e8ecf4;
   display: flex;
   justify-content: center;
-  background: white;
+  background: #f3f5f6;
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
   z-index: 1;
   backdrop-filter: blur(10px);
-  background: rgba(255, 255, 255, 0.95);
 }
 
 .settings-btn {
@@ -886,7 +899,7 @@ defineExpose({
   position: relative;
   display: flex;
   align-items: center;
-  background: white;
+  background: #f3f5f6;
   border: 1px solid transparent;
   flex-shrink: 0;
   width: 100%;
@@ -895,7 +908,7 @@ defineExpose({
 }
 
 .conversation-item:hover {
-  background: #f9fafb;
+  background: #e8eaeb;
   transform: translateY(-1px);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }

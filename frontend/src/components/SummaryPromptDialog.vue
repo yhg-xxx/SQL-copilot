@@ -1,22 +1,22 @@
 <template>
-  <el-dialog
-    v-model="dialogVisible"
-    title="总结模板设置"
-    width="1100px"
-    :close-on-click-modal="false"
-    :append-to-body="true"
-    class="summary-prompt-dialog"
-    :transition="transitionConfig"
-    @close="handleClose"
-  >
-    <div v-loading="loading" class="dialog-content">
-      <div class="two-column-layout">
-        <!-- Left Column: All Templates with Checkbox -->
-        <div class="column available-column">
-          <div class="column-header">
-            <el-icon class="column-icon"><Document /></el-icon>
-            <span class="column-title">模板列表</span>
-            <el-checkbox
+  <transition name="dialog-fly">
+    <div v-if="dialogVisible" class="dialog-wrapper" :style="wrapperStyle">
+      <div class="dialog-overlay" @click="handleClose"></div>
+      <div ref="dialogRef" class="dialog-content-wrapper" :style="dialogStyle">
+        <div class="dialog-header">
+          <span class="dialog-title">总结模板设置</span>
+          <el-button type="text" class="close-btn" @click="handleClose">
+            <el-icon><Close /></el-icon>
+          </el-button>
+        </div>
+        <div v-loading="loading" class="dialog-body">
+          <div class="two-column-layout">
+            <!-- Left Column: All Templates with Checkbox -->
+            <div class="column available-column">
+              <div class="column-header">
+                <el-icon class="column-icon"><Document /></el-icon>
+                <span class="column-title">模板列表</span>
+                <el-checkbox
               :model-value="isAllSelected"
               @change="handleSelectAll"
               class="select-all-checkbox"
@@ -108,21 +108,22 @@
           <div class="preview-value preview-text" v-html="formatContent(previewTemplate.prompt_content)"></div>
         </div>
       </div>
-    </div>
 
-    <template #footer>
+      <!-- Footer -->
       <div class="dialog-footer">
         <el-button @click="handleClose">取消</el-button>
         <el-button type="primary" @click="handleSave" :loading="saving">
           保存设置
         </el-button>
       </div>
-    </template>
-  </el-dialog>
+    </div>
+  </div>
+</div>
+</transition>
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Document, View, Rank, SuccessFilled, Plus, Close, ArrowRight, ArrowDown } from '@element-plus/icons-vue'
 import axios from 'axios'
@@ -131,6 +132,10 @@ const props = defineProps({
   modelValue: {
     type: Boolean,
     default: false
+  },
+  startPosition: {
+    type: Object,
+    default: null
   }
 })
 
@@ -141,8 +146,73 @@ const dialogVisible = computed({
   set: (val) => emit('update:modelValue', val)
 })
 
-const transitionConfig = computed(() => {
-  return 'dialog-scale'
+const dialogRef = ref(null)
+const isAnimating = ref(false)
+const isClosing = ref(false)
+const startPos = ref(null)
+
+watch(() => props.modelValue, async (newVal) => {
+  if (newVal) {
+    startPos.value = props.startPosition
+    isAnimating.value = true
+    await nextTick()
+  } else {
+    isAnimating.value = false
+  }
+})
+
+const wrapperStyle = computed(() => {
+  return {
+    display: dialogVisible.value ? 'block' : 'none'
+  }
+})
+
+const dialogStyle = ref({})
+
+watch(() => props.modelValue, async (newVal) => {
+  if (newVal) {
+    isClosing.value = false
+    startPos.value = props.startPosition
+    isAnimating.value = true
+    
+    const targetWidth = 1100
+    const targetHeight = 600
+    const targetLeft = (window.innerWidth - targetWidth) / 2
+    const targetTop = (window.innerHeight - targetHeight) / 2
+    
+    if (startPos.value) {
+      dialogStyle.value = {
+        width: `${targetWidth}px`,
+        left: `${startPos.value.x - targetWidth / 2}px`,
+        top: `${startPos.value.y - targetHeight / 2}px`,
+        opacity: '0',
+        transform: 'scale(0.3)',
+        transition: 'none'
+      }
+    } else {
+      dialogStyle.value = {
+        width: `${targetWidth}px`,
+        left: `${targetLeft}px`,
+        top: `${targetTop}px`,
+        opacity: '1',
+        transform: 'scale(1)',
+        transition: 'none'
+      }
+    }
+    
+    await nextTick()
+    
+    dialogStyle.value = {
+      width: `${targetWidth}px`,
+      left: `${targetLeft}px`,
+      top: `${targetTop}px`,
+      opacity: '1',
+      transform: 'scale(1)',
+      transition: 'all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)'
+    }
+  } else {
+    isAnimating.value = false
+  }
 })
 
 const loading = ref(false)
@@ -364,7 +434,28 @@ const handleSave = async () => {
 
     ElMessage.success('保存成功')
     emit('saved')
-    dialogVisible.value = false
+    
+    if (startPos.value) {
+      isClosing.value = true
+      const targetWidth = 1100
+      const targetHeight = 600
+      
+      dialogStyle.value = {
+        width: `${targetWidth}px`,
+        left: `${startPos.value.x - targetWidth / 2}px`,
+        top: `${startPos.value.y - targetHeight / 2}px`,
+        opacity: '0',
+        transform: 'scale(0.3)',
+        transition: 'all 0.2s cubic-bezier(0.55, 0.055, 0.675, 0.19)'
+      }
+      
+      setTimeout(() => {
+        dialogVisible.value = false
+        isClosing.value = false
+      }, 200)
+    } else {
+      dialogVisible.value = false
+    }
   } catch (error) {
     console.error('保存失败:', error)
     ElMessage.error('保存失败，请重试')
@@ -376,7 +467,28 @@ const handleSave = async () => {
 const handleClose = () => {
   previewTemplate.value = null
   expandedTemplateIds.value = new Set()
-  dialogVisible.value = false
+  
+  if (startPos.value) {
+    isClosing.value = true
+    const targetWidth = 1100
+    const targetHeight = 600
+    
+    dialogStyle.value = {
+      width: `${targetWidth}px`,
+      left: `${startPos.value.x - targetWidth / 2}px`,
+      top: `${startPos.value.y - targetHeight / 2}px`,
+      opacity: '0',
+      transform: 'scale(0.3)',
+      transition: 'all 0.2s cubic-bezier(0.55, 0.055, 0.675, 0.19)'
+    }
+    
+    setTimeout(() => {
+      dialogVisible.value = false
+      isClosing.value = false
+    }, 200)
+  } else {
+    dialogVisible.value = false
+  }
 }
 
 defineExpose({
@@ -385,9 +497,83 @@ defineExpose({
 </script>
 
 <style scoped>
-.summary-prompt-dialog :deep(.el-dialog) {
+.dialog-wrapper {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dialog-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  opacity: 1;
+  transition: opacity 0.3s ease;
+}
+
+.dialog-content-wrapper {
+  position: absolute;
+  background: white;
   border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
   overflow: hidden;
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid #e8ecf4;
+  background: #fafafa;
+}
+
+.dialog-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #1a1a2e;
+}
+
+.close-btn {
+  padding: 4px;
+  color: #9ca3af;
+  transition: color 0.2s;
+}
+
+.close-btn:hover {
+  color: #4a89dc;
+}
+
+.dialog-body {
+  padding: 16px 24px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.dialog-fly-enter-active .dialog-overlay {
+  animation: overlayFadeIn 0.2s ease-out;
+}
+
+.dialog-fly-leave-active .dialog-overlay {
+  opacity: 0;
+}
+
+@keyframes overlayFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .dialog-content {
@@ -732,6 +918,8 @@ defineExpose({
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+  padding: 16px 24px;
+  border-top: 1px solid #e8ecf4;
 }
 
 @media (max-width: 768px) {
@@ -767,21 +955,5 @@ defineExpose({
     width: 100%;
   }
 
-}
-</style>
-
-<style>
-.dialog-scale-enter-active,
-.dialog-scale-leave-active,
-.dialog-scale-enter-active .el-dialog,
-.dialog-scale-leave-active .el-dialog {
-  transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-
-.dialog-scale-enter-from .el-dialog,
-.dialog-scale-leave-to .el-dialog {
-  transform: scale(0.3);
-  opacity: 0;
 }
 </style>
