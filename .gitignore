@@ -48,6 +48,10 @@ dist-ssr/
 .vite/
 .cache/
 
+# Backend static files (except .gitkeep)
+backend/static/*
+!backend/static/.gitkeep
+
 # OS
 .DS_Store
 .DS_Store?
