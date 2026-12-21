@@ -11,7 +11,9 @@ load_dotenv()
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 # JWT配置
-SECRET_KEY = os.getenv("JWT_SECRET_KEY", "550e8400-e29b-41d4-a716-446655440000")
+SECRET_KEY = os.getenv("JWT_SECRET_KEY")
+if not SECRET_KEY or not SECRET_KEY.strip():
+    raise RuntimeError("JWT_SECRET_KEY is required")
 ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_DAYS = int(os.getenv("JWT_ACCESS_TOKEN_EXPIRE_DAYS", "8"))
 

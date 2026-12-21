@@ -169,3 +169,10 @@ cython_debug/
 
 # JetBrains Rider
 *.sln.iml
+
+# Local credentials and generated vector index
+.env
+.env.*
+!.env.example
+.venv/
+backend/Chroma_db/

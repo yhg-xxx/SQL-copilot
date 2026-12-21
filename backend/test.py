@@ -1,16 +1,12 @@
+"""Manual smoke test that calls the configured embedding provider."""
+from dotenv import load_dotenv
 
-from openai import OpenAI
 
-client = OpenAI(
-    api_key="sk-e9b41497ea344edfa8ba5e8e3ac59f20",  # 如果您没有配置环境变量，请在此处用您的API Key进行替换
-    base_url="https://dashscope.aliyuncs.com/compatible-mode/v1"  # 百炼服务的base_url
-)
+if __name__ == "__main__":
+    load_dotenv()
+    from app.utils.embedding_util import generate_embedding
 
-completion = client.embeddings.create(
-    model="text-embedding-v4",
-    input='衣服的质量杠杠的，很漂亮，不枉我等了这么久啊，喜欢，以后还来这里买',
-    dimensions=1024, # 指定向量维度（仅 text-embedding-v3及 text-embedding-v4支持该参数）
-    encoding_format="float"
-)
-
-print(completion.model_dump_json())
+    vector = generate_embedding("Show monthly sales")
+    if not vector:
+        raise SystemExit("Embedding failed. Check ALIYUN_EMBEDDING_API_KEY.")
+    print(f"Embedding dimensions: {len(vector)}")
